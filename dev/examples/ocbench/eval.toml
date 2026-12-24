@@ -1,13 +1,13 @@
-# Evaluates a policy trained by rl-one-block.toml or rl-more-blocks.toml on all 8 block tasks, at 32
-# starting positions that neither their training nor their evals use. It needs a server with the
-# chat template of the training runs:
+# Evaluates a policy trained by the configs in this folder on all 28 OCBench tasks, at 8 starting
+# positions that neither their training nor their evals use. It needs a server with the chat template
+# of the training runs:
 #
 #   uv run inference --vllm.model <weights dir> --vllm.max-model-len 32768 \
 #     --vllm.chat-template dev/examples/ocbench/chat-template.jinja
 #
 #   uv run eval @ dev/examples/ocbench/eval.toml -m <weights dir>
 [select]
-include.idx = ["48000:48256"]
+include.idx = ["224000:224224"]
 
 [client]
 base_url = "http://localhost:8000/v1"
@@ -24,9 +24,9 @@ max_completion_tokens = 256
 enable_thinking = false
 
 [[source]]
-name = "all-blocks-unseen"
+name = "all-tasks-unseen"
 env.taskset.id = "ocbench-env"
-env.taskset.tasks = ["block"]
+env.taskset.tasks = ["block", "chamber", "switch", "hanoi", "bowling"]
 env.taskset.system_prompt = "dev/examples/ocbench/short-replies.txt"
 env.agent.max_total_tokens = 30000
 env.agent.max_turns = 200

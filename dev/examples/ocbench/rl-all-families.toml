@@ -1,0 +1,143 @@
+# Continues from the block policy on the other kinds of OCBench tasks, in their easiest variants: towers
+# of two blocks, the chamber, 3x3 switches, the Tower of Hanoi with one disk, and bowling.
+#
+# Blocks with target positions are only in the evals, which show whether the policy forgets them. In
+# training, they reward carrying a block low over the table, which is quicker. The policy then does the
+# same with towers and knocks them over.
+#
+#   uv run rl @ dev/examples/ocbench/rl-one-block.toml @ dev/examples/ocbench/rl-all-families.toml
+#
+# Pass the weights of the policy from rl-more-blocks.toml with `--model.name <dir>`.
+max_steps = 100
+# These episodes take up to 60 moves.
+seq_len = 32768
+
+[monitors.wandb]
+name = "ocbench-all-families"
+
+# Every running episode holds its own simulator of about 140 MB. By default, the environment processes
+# keep most of that memory once an episode ends, which fills up a machine with 64 GB.
+[env_vars]
+MALLOC_ARENA_MAX = "2"
+MALLOC_TRIM_THRESHOLD_ = "131072"
+
+[inference.vllm]
+max_model_len = 32768
+
+[orchestrator.concurrency]
+initial_inflight = 96
+min_inflight = 96
+max_inflight = 96
+
+[orchestrator.train.algo.length_penalty]
+weight = 1e-5
+
+[[orchestrator.train.source]]
+name = "towers"
+select.include.idx = ["0:4096"]
+env.taskset.id = "ocbench-env"
+env.taskset.tasks = ["block-double-task2"]
+env.taskset.system_prompt = "dev/examples/ocbench/short-replies.txt"
+env.taskset.task.rewards.progress.weight = 1.0
+env.agent.max_total_tokens = 30000
+env.agent.max_turns = 100
+
+[[orchestrator.train.source]]
+name = "chamber"
+ratio = 0.5
+select.include.idx = ["0:12288"]
+env.taskset.id = "ocbench-env"
+env.taskset.tasks = ["chamber-easy"]
+env.taskset.system_prompt = "dev/examples/ocbench/short-replies.txt"
+env.taskset.task.rewards.progress.weight = 1.0
+env.agent.max_total_tokens = 30000
+env.agent.max_turns = 100
+
+[[orchestrator.train.source]]
+name = "switches"
+ratio = 0.5
+select.include.idx = ["0:8192"]
+env.taskset.id = "ocbench-env"
+env.taskset.tasks = ["switch-3x3"]
+env.taskset.system_prompt = "dev/examples/ocbench/short-replies.txt"
+env.taskset.task.rewards.progress.weight = 1.0
+env.agent.max_total_tokens = 30000
+env.agent.max_turns = 100
+
+[[orchestrator.train.source]]
+name = "hanoi"
+select.include.idx = ["0:8192"]
+env.taskset.id = "ocbench-env"
+env.taskset.tasks = ["hanoi-single"]
+env.taskset.system_prompt = "dev/examples/ocbench/short-replies.txt"
+env.taskset.task.rewards.progress.weight = 1.0
+env.agent.max_total_tokens = 30000
+env.agent.max_turns = 100
+
+[[orchestrator.train.source]]
+name = "bowling"
+ratio = 0.5
+select.include.idx = ["0:4096"]
+env.taskset.id = "ocbench-env"
+env.taskset.tasks = ["bowling"]
+env.taskset.system_prompt = "dev/examples/ocbench/short-replies.txt"
+env.taskset.task.rewards.progress.weight = 1.0
+env.agent.max_total_tokens = 30000
+env.agent.max_turns = 100
+
+[orchestrator.eval]
+interval = 10
+
+[[orchestrator.eval.source]]
+name = "towers-unseen"
+select.include.idx = ["4096:4112"]
+env.taskset.id = "ocbench-env"
+env.taskset.tasks = ["block-double-task2"]
+env.taskset.system_prompt = "dev/examples/ocbench/short-replies.txt"
+env.agent.max_total_tokens = 30000
+env.agent.max_turns = 100
+
+[[orchestrator.eval.source]]
+name = "chamber-unseen"
+select.include.idx = ["12288:12312"]
+env.taskset.id = "ocbench-env"
+env.taskset.tasks = ["chamber-easy"]
+env.taskset.system_prompt = "dev/examples/ocbench/short-replies.txt"
+env.agent.max_total_tokens = 30000
+env.agent.max_turns = 100
+
+[[orchestrator.eval.source]]
+name = "switches-unseen"
+select.include.idx = ["8192:8216"]
+env.taskset.id = "ocbench-env"
+env.taskset.tasks = ["switch-3x3"]
+env.taskset.system_prompt = "dev/examples/ocbench/short-replies.txt"
+env.agent.max_total_tokens = 30000
+env.agent.max_turns = 100
+
+[[orchestrator.eval.source]]
+name = "hanoi-unseen"
+select.include.idx = ["8192:8216"]
+env.taskset.id = "ocbench-env"
+env.taskset.tasks = ["hanoi-single"]
+env.taskset.system_prompt = "dev/examples/ocbench/short-replies.txt"
+env.agent.max_total_tokens = 30000
+env.agent.max_turns = 100
+
+[[orchestrator.eval.source]]
+name = "bowling-unseen"
+select.include.idx = ["4096:4112"]
+env.taskset.id = "ocbench-env"
+env.taskset.tasks = ["bowling"]
+env.taskset.system_prompt = "dev/examples/ocbench/short-replies.txt"
+env.agent.max_total_tokens = 30000
+env.agent.max_turns = 100
+
+[[orchestrator.eval.source]]
+name = "blocks-unseen"
+select.include.idx = ["8192:8208"]
+env.taskset.id = "ocbench-env"
+env.taskset.tasks = ["block-triple-task1", "block-quadruple-task1"]
+env.taskset.system_prompt = "dev/examples/ocbench/short-replies.txt"
+env.agent.max_total_tokens = 30000
+env.agent.max_turns = 100
